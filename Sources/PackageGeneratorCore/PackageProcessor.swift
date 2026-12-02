@@ -1,6 +1,6 @@
-import Foundation
+public import Foundation
 import OSLog
-import PackageGeneratorModels
+public import PackageGeneratorModels
 
 // MARK: - PackageProcessor
 
@@ -72,7 +72,7 @@ public struct PackageProcessor: Sendable {
       Loggers.fileDiscovery.warning(
         "Target directory not found, skipping: \(targetPath, privacy: .private)"
       )
-      if verbose { fputs("[package-generator-cli] ❌ \(targetPath) not found\n", stderr) }
+      if verbose { StandardError.write("[package-generator-cli] ❌ \(targetPath) not found\n") }
       return []
     }
 
@@ -82,7 +82,7 @@ public struct PackageProcessor: Sendable {
     Loggers.fileDiscovery.info(
       "Processing target \(targetModuleName, privacy: .public)"
     )
-    if verbose { fputs("[package-generator-cli] Processing target \"\(targetModuleName)\"\n", stderr) }
+    if verbose { StandardError.write("[package-generator-cli] Processing target \"\(targetModuleName)\"\n") }
 
     let targetImports = try await parseFilesParallel(
       in: targetURL,
@@ -119,7 +119,7 @@ public struct PackageProcessor: Sendable {
       Loggers.fileDiscovery.info(
         "Processing test module \(testModuleName, privacy: .public)"
       )
-      if verbose { fputs("[package-generator-cli] Processing test module \"\(testModuleName)\"\n", stderr) }
+      if verbose { StandardError.write("[package-generator-cli] Processing test module \"\(testModuleName)\"\n") }
 
       let testImports = try await parseFilesParallel(
         in: testURL,
@@ -250,10 +250,10 @@ public struct PackageProcessor: Sendable {
     ) else { return nil }
 
     for case let url as URL in enumerator {
-      var isDir: ObjCBool = false
-      if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir),
-         isDir.boolValue,
-         url.lastPathComponent == "Resources" {
+      // A resource value, not `fileExists(atPath:isDirectory:)`, whose `ObjCBool` out-pointer is an unsafe construct
+      // under strict memory safety (SE-0458). Resolving symlinks first keeps that call's answer for a linked folder.
+      if url.lastPathComponent == "Resources",
+         (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
         return url
       }
     }

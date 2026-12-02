@@ -8,7 +8,7 @@ imports as JSON. These are the rules a change is reviewed against. The mechanica
 ## Output
 
 - The result goes to `--output-file-url`, nothing else. stdout is never written (`print`, `debugPrint`, `dump`).
-- Human progress goes to stderr, only with `--verbose` (`verboseLog`, or `fputs(…, stderr)` behind `if verbose`).
+- Human progress goes to stderr, only with `--verbose` (`verboseLog`, or `StandardError.write(…)` behind `if verbose`).
 - Diagnostics go to os_log through a `Loggers` category (subsystem `com.mackoj.PackageGeneratorCLI`). A new
   category is added to `Loggers.swift` with a doc comment; no `Logger` is made anywhere else.
 - Paths are logged `privacy: .private`; counts, module names and file names `privacy: .public`.

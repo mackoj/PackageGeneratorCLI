@@ -1,5 +1,4 @@
 import OSLog
-import Foundation
 
 // MARK: - Level
 
@@ -36,29 +35,30 @@ struct OSLogSink: LogSink {
 // MARK: - MockLogSink
 
 /// Test-only sink. Collects entries for assertion.
-// @unchecked Sendable: every access to `_entries` holds `lock`, which the compiler cannot verify.
-final class MockLogSink: LogSink, @unchecked Sendable {
+///
+/// `Sendable` without `@unchecked`: the entries live in an `OSAllocatedUnfairLock` (macOS 13), so the compiler checks
+/// that they are only reached while the lock is held.
+final class MockLogSink: LogSink {
   struct Entry: Sendable, Equatable {
     let level: LogLevel
     let category: String
     let message: String
   }
 
-  private let lock = NSLock()
-  private var _entries: [Entry] = []
+  private let storage = OSAllocatedUnfairLock<[Entry]>(initialState: [])
 
   var entries: [Entry] {
-    lock.withLock { _entries }
+    storage.withLock { $0 }
   }
 
   func log(level: LogLevel, category: String, message: String) {
-    lock.withLock {
-      _entries.append(Entry(level: level, category: category, message: message))
+    storage.withLock {
+      $0.append(Entry(level: level, category: category, message: message))
     }
   }
 
   func reset() {
-    lock.withLock { _entries.removeAll() }
+    storage.withLock { $0.removeAll() }
   }
 
   /// Convenience: first entry matching level + category, or nil.

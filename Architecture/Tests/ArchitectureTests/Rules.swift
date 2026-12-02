@@ -13,7 +13,7 @@ extension Rule {
             """,
         howToFix: """
             Log through a `Loggers` category (`Loggers.importParsing.warning(…)`), and for human progress call \
-            `verboseLog(…)` or `fputs(…, stderr)` behind `if verbose`.
+            `verboseLog(…)` or `StandardError.write(…)` behind `if verbose`.
             """,
         badExample: #"print("Parsed \(file.lastPathComponent)")"#,
         goodExample: #"Loggers.importParsing.debug("Parsed \(file.lastPathComponent, privacy: .public)")"#

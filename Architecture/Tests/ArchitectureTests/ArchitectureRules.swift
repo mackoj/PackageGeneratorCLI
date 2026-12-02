@@ -1,4 +1,5 @@
 import LLMCheck
+import SwiftSyntax
 import Testing
 
 /// The rules, run on the repository. A failure prints the rule, why it exists and how to fix it.

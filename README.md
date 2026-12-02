@@ -80,7 +80,9 @@ Both types are in the `PackageGeneratorModels` library, if you want to build you
 
 ## Building
 
-Requires Swift 6.2 (Xcode 26) and macOS 13 or later.
+Requires Swift 6.2 (Xcode 26) and macOS 13 or later. Every target, including `Architecture/` and `Benchmarks/`,
+builds in the Swift 6 language mode with strict memory safety, `ExistentialAny`, `InternalImportsByDefault`,
+`MemberImportVisibility` and warnings as errors (`strictSettings` in each `Package.swift`).
 
 ```sh
 swift build -c release

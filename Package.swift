@@ -18,7 +18,8 @@ let package = Package(
   ],
   targets: [
     .target(
-      name: "PackageGeneratorModels"
+      name: "PackageGeneratorModels",
+      swiftSettings: strictSettings
     ),
     .target(
       name: "PackageGeneratorCore",
@@ -26,7 +27,8 @@ let package = Package(
         "PackageGeneratorModels",
         .product(name: "SwiftParser", package: "swift-syntax"),
         .product(name: "SwiftSyntax", package: "swift-syntax"),
-      ]
+      ],
+      swiftSettings: strictSettings
     ),
     .executableTarget(
       name: "PackageGeneratorCLI",
@@ -34,7 +36,8 @@ let package = Package(
         "PackageGeneratorCore",
         "PackageGeneratorModels",
         .product(name: "ArgumentParser", package: "swift-argument-parser"),
-      ]
+      ],
+      swiftSettings: strictSettings
     ),
     .testTarget(
       name: "PackageGeneratorCLITests",
@@ -42,8 +45,22 @@ let package = Package(
         "PackageGeneratorCore",
         .product(name: "SwiftParser", package: "swift-syntax"),
         .product(name: "SwiftSyntax", package: "swift-syntax"),
-      ]
+      ],
+      swiftSettings: strictSettings
     ),
   ],
   swiftLanguageModes: [.v6],
 )
+
+/// Swift 6.2 settings for every first-party target: strict memory safety (SE-0458), `any` on existentials
+/// (SE-0335), imports internal unless marked `public` (SE-0409), member lookup only through modules the file imports
+/// (SE-0444), and every warning an error (SE-0480).
+var strictSettings: [SwiftSetting] {
+  [
+    .strictMemorySafety(),
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("InternalImportsByDefault"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .treatAllWarnings(as: .error),
+  ]
+}
