@@ -1,5 +1,5 @@
-import Foundation
-import ArgumentParser
+public import Foundation
+public import ArgumentParser
 
 extension FileURL: @retroactive ExpressibleByArgument {
   public init?(argument: String) {

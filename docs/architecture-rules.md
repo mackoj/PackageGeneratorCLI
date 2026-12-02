@@ -10,7 +10,7 @@ stdout, stderr and logging. Read before you print, log or report progress.
 
 `stdout-is-not-written`: The PackageGenerator plugin runs the CLI as a subprocess and reads its result from the output file; humans read progress on stderr with `--verbose` (CODING_STANDARDS.md, "Output"). Text on stdout mixes with whatever the host prints and is lost in Xcode's plugin log. Diagnostics belong in os_log, where they can be filtered by subsystem and category.
 
-**How to fix:** Log through a `Loggers` category (`Loggers.importParsing.warning(…)`), and for human progress call `verboseLog(…)` or `fputs(…, stderr)` behind `if verbose`.
+**How to fix:** Log through a `Loggers` category (`Loggers.importParsing.warning(…)`), and for human progress call `verboseLog(…)` or `StandardError.write(…)` behind `if verbose`.
 
 Bad:
 

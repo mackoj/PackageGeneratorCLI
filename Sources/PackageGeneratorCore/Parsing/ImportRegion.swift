@@ -3,10 +3,12 @@
 /// Every import declaration contains the keyword `import`, so none starts after the last occurrence of that word.
 /// Parsing only up to the end of that declaration gives the parser a fraction of a typical file, whose imports
 /// sit at the top, and yields the same imports as parsing the whole file.
+///
+/// It reads the file through a `Span` (SE-0447), so every byte access is bounds-checked and needs no `unsafe`.
 enum ImportRegion {
   /// The number of leading bytes that hold every import declaration in `source`: 0 when the word `import` does not
   /// occur, `source.count` when the end of the last declaration cannot be found safely.
-  static func length(of source: UnsafeBufferPointer<UInt8>) -> Int {
+  static func length(of source: Span<UInt8>) -> Int {
     guard let keyword = lastImportKeyword(in: source) else { return 0 }
     var position = keyword + importWord.count
     var end = position
@@ -18,7 +20,7 @@ enum ImportRegion {
       guard position < source.count else { return source.count }
       let byte = source[position]
       if expectsComponent, let wordEnd = identifierEnd(in: source, from: position) {
-        let isKind = importKinds.contains(where: { $0.elementsEqual(source[position..<wordEnd]) })
+        let isKind = importKinds.contains(where: { matches($0, in: source, from: position, to: wordEnd) })
         position = wordEnd
         end = wordEnd
         expectsComponent = isKind
@@ -38,11 +40,18 @@ enum ImportRegion {
   private static let importKinds: [[UInt8]] = ["typealias", "struct", "class", "enum", "protocol", "let", "var", "func"]
     .map { Array($0.utf8) }
 
+  /// Whether `source[start..<end]` is `word`.
+  private static func matches(_ word: [UInt8], in source: Span<UInt8>, from start: Int, to end: Int) -> Bool {
+    guard end - start == word.count else { return false }
+    for offset in word.indices where source[start + offset] != word[offset] { return false }
+    return true
+  }
+
   /// The offset of the last `import` that is a whole word.
   ///
   /// A backward Horspool search: the letters of `import` are distinct, so a byte that is not `i` tells exactly how
   /// far the next possible match starts, and a byte outside the word skips six.
-  private static func lastImportKeyword(in source: UnsafeBufferPointer<UInt8>) -> Int? {
+  private static func lastImportKeyword(in source: Span<UInt8>) -> Int? {
     let count = importWord.count
     var index = source.count - count
     while index >= 0 {
@@ -69,7 +78,7 @@ enum ImportRegion {
   }
 
   /// The offset after whitespace and comments, or nil inside an unterminated block comment.
-  private static func skipTrivia(in source: UnsafeBufferPointer<UInt8>, from start: Int) -> Int? {
+  private static func skipTrivia(in source: Span<UInt8>, from start: Int) -> Int? {
     var position = start
     while position < source.count {
       let byte = source[position]
@@ -102,7 +111,7 @@ enum ImportRegion {
   }
 
   /// The end of the identifier at `start`, plain or in backticks, or nil when none starts there.
-  private static func identifierEnd(in source: UnsafeBufferPointer<UInt8>, from start: Int) -> Int? {
+  private static func identifierEnd(in source: Span<UInt8>, from start: Int) -> Int? {
     if source[start] == UInt8(ascii: "`") {
       var position = start + 1
       while position < source.count, source[position] != UInt8(ascii: "`"), source[position] != UInt8(ascii: "\n") {

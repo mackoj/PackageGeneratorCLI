@@ -99,6 +99,6 @@ struct PackageGeneratorCLI: AsyncParsableCommand {
   /// Calling this while `verbose == false` is a no-op.
   private func verboseLog(_ message: String) {
     guard verbose else { return }
-    fputs("[package-generator-cli] \(message)\n", stderr)
+    StandardError.write("[package-generator-cli] \(message)\n")
   }
 }

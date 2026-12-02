@@ -1,4 +1,4 @@
-import OSLog
+package import OSLog
 
 /// Central namespace for all os.Logger instances.
 /// One Logger per logical category — filterable in Console.app by

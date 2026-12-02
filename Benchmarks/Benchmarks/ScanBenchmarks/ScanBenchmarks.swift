@@ -137,7 +137,9 @@ enum JSONFixtures {
 }
 
 let benchmarks: @Sendable () -> Void = {
-  Benchmark.defaultConfiguration = .init(
+  // Safety: `defaultConfiguration` is a `nonisolated(unsafe)` global; package-benchmark calls this closure once, before
+  // any benchmark runs, so nothing reads it concurrently.
+  unsafe Benchmark.defaultConfiguration = .init(
     metrics: [.wallClock, .cpuTotal, .mallocCountTotal, .peakMemoryResident, .retainCount],
     // Exact counts and microseconds, so a change of a few percent shows up in a comparison.
     timeUnits: .microseconds,

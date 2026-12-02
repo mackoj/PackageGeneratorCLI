@@ -1,4 +1,5 @@
 import SwiftParser
+import SwiftSyntax
 import Testing
 @testable import PackageGeneratorCore
 
@@ -39,12 +40,12 @@ struct ImportRegionTests {
 
   @Test func parsesOnlyTheImportLines() {
     var source = "import Foundation\nimport SwiftUI\n\nstruct Body {\n  var value = 1\n}\n"
-    let length = source.withUTF8 { ImportRegion.length(of: $0) }
+    let length = source.withUTF8 { ImportRegion.length(of: unsafe $0.span) }
     #expect(length == "import Foundation\nimport SwiftUI".utf8.count)
   }
 
   @Test func skipsFilesWithoutImports() {
     var source = "struct A { let importer = 1 }"
-    #expect(source.withUTF8 { ImportRegion.length(of: $0) } == 0)
+    #expect(source.withUTF8 { ImportRegion.length(of: unsafe $0.span) } == 0)
   }
 }

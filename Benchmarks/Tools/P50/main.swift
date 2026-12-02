@@ -40,15 +40,22 @@ guard arguments.count == 3 else {
 }
 let before = Dictionary(
     try medians(inFile: arguments[1]).map { ($0.name, $0.medians) }, uniquingKeysWith: { a, _ in a })
-func cell(_ old: Double?, _ new: Double?, _ format: String) -> String {
+/// `value` with `digits` decimals, no grouping, in the POSIX locale: what `%.Nf` printed, without `String(format:)`'s C
+/// variadic arguments, which are unsafe under strict memory safety (SE-0458).
+func fixed(_ value: Double, _ digits: Int) -> String {
+    value.formatted(
+        FloatingPointFormatStyle<Double>(locale: Locale(identifier: "en_US_POSIX"))
+            .precision(.fractionLength(digits)).grouping(.never))
+}
+func cell(_ old: Double?, _ new: Double?, _ digits: Int) -> String {
     guard let new else { return "" }
-    guard let old else { return String(format: format, new) }
-    return String(format: "\(format) → \(format) (%.2fx)", old, new, new / old)
+    guard let old else { return fixed(new, digits) }
+    return "\(fixed(old, digits)) → \(fixed(new, digits)) (\(fixed(new / old, 2))x)"
 }
 print("| Benchmark | Wall clock p50 (µs) | Mallocs p50 |")
 print("|---|---|---|")
 for (name, after) in try medians(inFile: arguments[2]) {
     let old = before[name]
     print(
-        "| \(name) | \(cell(old?.wallClock, after.wallClock, "%.1f")) | \(cell(old?.mallocs, after.mallocs, "%.0f")) |")
+        "| \(name) | \(cell(old?.wallClock, after.wallClock, 1)) | \(cell(old?.mallocs, after.mallocs, 0)) |")
 }

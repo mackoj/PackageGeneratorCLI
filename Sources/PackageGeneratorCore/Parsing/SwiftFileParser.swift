@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 import SwiftSyntax
 import SwiftParser
 
@@ -42,10 +42,14 @@ public struct SwiftFileParser: Sendable {
   /// whose imports are at the top, that is a few lines instead of the whole file.
   package static func imports(inSource source: String) -> [String] {
     var source = source
+    // Safety: `bytes` is valid for the closure's duration and nothing escapes it: the span is only read by
+    // `ImportRegion`, and `Parser.parse` copies the bytes it keeps into the tree it returns. `length` is at most
+    // `bytes.count`, so the rebased slice stays inside the buffer. `withUTF8` is the only spot that borrows the
+    // String's storage without a copy on macOS 13 (`String.utf8Span`, SE-0464, needs macOS 26).
     return source.withUTF8 { bytes in
-      let length = ImportRegion.length(of: bytes)
+      let length = ImportRegion.length(of: unsafe bytes.span)
       guard length > 0 else { return [] }
-      let sourceFile = Parser.parse(source: UnsafeBufferPointer(rebasing: bytes[..<length]))
+      let sourceFile = unsafe Parser.parse(source: UnsafeBufferPointer(rebasing: bytes[..<length]))
       let visitor = GetImportVisitor(viewMode: .all)
       visitor.walk(sourceFile)
       return visitor.drain()

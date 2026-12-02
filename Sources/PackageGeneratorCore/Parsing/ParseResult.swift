@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// The result type for a single parsed Swift file.
 /// Sendable because all members are value types.

@@ -20,13 +20,27 @@ let package = Package(
         .product(name: "PackageGeneratorModels", package: "PackageGeneratorCLI"),
       ],
       path: "Benchmarks/ScanBenchmarks",
+      swiftSettings: strictSettings,
       plugins: [
         .plugin(name: "BenchmarkPlugin", package: "package-benchmark")
       ]
     ),
     // Reads two `benchmark --format markdown` outputs and prints each benchmark's p50 before and after.
-    .executableTarget(name: "p50", path: "Tools/P50"),
+    .executableTarget(name: "p50", path: "Tools/P50", swiftSettings: strictSettings),
     // Reads an exported Time Profiler table and prints the hottest functions (scripts/profile.sh).
-    .executableTarget(name: "hotspots", path: "Tools/Hotspots"),
-  ]
+    .executableTarget(name: "hotspots", path: "Tools/Hotspots", swiftSettings: strictSettings),
+  ],
+  swiftLanguageModes: [.v6]
 )
+
+/// The root package's settings (see its `Package.swift`): strict memory safety (SE-0458), ExistentialAny (SE-0335),
+/// InternalImportsByDefault (SE-0409), MemberImportVisibility (SE-0444) and warnings as errors (SE-0480).
+var strictSettings: [SwiftSetting] {
+  [
+    .strictMemorySafety(),
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("InternalImportsByDefault"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .treatAllWarnings(as: .error),
+  ]
+}
